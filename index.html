@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,6 +18,7 @@ html,body{
 }
 canvas{
   display:block;
+  touch-action:none;
 }
 .mansalva-regular{
   font-family:"Mansalva",sans-serif;
@@ -41,6 +41,9 @@ let homeScroll=0;
 let homeContentHeight=0;
 let draggingScrollbar=false;
 let scrollbarDragOffset=0;
+let touchStartY=0;
+let touchLastY=0;
+let touchDidMove=false;
 let previewCircleColor;
 let previewCircleX=180;
 let previewCircleY=120;
@@ -100,7 +103,7 @@ ____________________________________________
 Text and images
 ____________________________________________
 text(string, x, y) draws text at a position.
-textSize(number) sets the text size.
+textSize(number) sets the size of the text.
 textAlign(horizontal, vertical) sets how text lines up around its position.
 textFont(font) chooses the font used for text.
 loadImage(path) loads an image, usually in preload().
@@ -148,6 +151,8 @@ saveCanvas() saves your sketch as an image file.
 windowResized() runs when the browser window changes size, so you can resize or adjust your sketch.`;
 
 const exampleLines=[
+  '//click to change color! :D',
+  '',
   'let x = 180, y = 120;',
   'let speedX = 3, speedY = 2;',
   'let circleColor;',
@@ -155,27 +160,32 @@ const exampleLines=[
   'function setup() {',
   '  createCanvas(360, 240);',
   '  circleColor = color(random(255),',
-  '    random(255), random(255));',
+  '    random(255), random(255)); //random RGB value',
   '}',
   '',
   'function draw() {',
   '  background("#fff7e6");',
-  '  x += speedX;',
-  '  y += speedY;',
+  '  x += speedX; //add x by speedX',
+  '  y += speedY; //add y by speedY',
   '',
-  '  if (x > width-30) speedX = -speedX;',
-  '  if (x < 30) speedX = -speedX;',
-  '  if (y > height-30) speedY = -speedY;',
-  '  if (y < 30) speedY = -speedY;',
+  '  if (x > width-30){ speedX = -speedX; }',
+  '  if (x < 30){ speedX = -speedX; }',
+  '  if (y > height-30){ speedY = -speedY;}',
+  '  if (y < 30){ speedY = -speedY;}',
+  '',
+  '  /*this code makes the ball bounce back',
+  '   from the walls, because the "speed" ',
+  '   constant is switched whenever it',
+  '   bounces on the wall*/',
   '',
   '  fill(circleColor);',
-  '  circle(x, y, 60);',
+  '  circle(x, y, 60); //draws circle, 60 is the radius',
   '}',
   '',
   'function mousePressed() {',
   '  circleColor = color(random(255),',
   '    random(255), random(255));',
-  '}'
+  '} //new random color!'
 ];
 
 function setup(){
@@ -392,7 +402,7 @@ function drawHome(){
 
   fill(255);
   textFont("Mansalva");
-  textSize(mobile?12:14);
+  textSize(mobile?12:16);
   textAlign(CENTER,CENTER);
   text("YSWS Draft by @ninew • sponsored!!",width/6,footerY,2*width/3);
 
@@ -563,10 +573,17 @@ function drawHomeScrollbar(){
   const thumbHeight=Math.max(32,trackHeight*(height/homeContentHeight));
   const thumbY=trackTop+(homeScroll/Math.max(1,homeContentHeight-height))*(trackHeight-thumbHeight);
 
-  noStroke();
+  for(let i=0; i<height; i+=30){
+    if(i/30%2 === 0){
+    fill(80, 0, 0);
+    } else {
+      fill(110, 0, 0);
+    }
+  rect(width-24,i,24,30);
+  }
   fill(255);
   rectMode(CORNER);
-  rect(width-8,thumbY,4,thumbHeight);
+  rect(width-18,thumbY,12,thumbHeight);
 }
 
 function buildGuideLayout(){
@@ -645,10 +662,11 @@ function drawGuide(){
     const thumbHeight=Math.min(panelH-16,Math.max(24,(panelH-16)*(panelH/guideContentHeight)));
     const thumbY=panelY+8+(guideScroll/Math.max(1,guideContentHeight-(panelH-padding*2)))*((panelH-16)-thumbHeight);
 
-    noStroke();
+    stroke(0);
+    strokeWeight(2);
     fill(255);
     rectMode(CORNER);
-    rect(panelX+panelW-8,thumbY,4,thumbHeight);
+    rect(panelX+panelW-14,thumbY,12,thumbHeight);
   }
 
   drawButton("back",width-55,32,82,36);
@@ -668,7 +686,7 @@ function draw(){
   const buttonsY=homeButtonsY();
   const onBrowseButton=mouseX>=width/2-110&&mouseX<=width/2+110&&pointerY>=buttonsY-18&&pointerY<=buttonsY+18;
   const onSubmitButton=mouseX>=width/2-50&&mouseX<=width/2+50&&pointerY>=buttonsY+30&&pointerY<=buttonsY+66;
-  const onScrollbar=!showGuide&&homeContentHeight>height&&mouseX>=width-12&&mouseX<=width&&mouseY>=8&&mouseY<=height-8;
+  const onScrollbar=!showGuide&&homeContentHeight>height&&mouseX>=width-18&&mouseX<=width&&mouseY>=8&&mouseY<=height-8;
 
   cursor((showGuide&&onBackButton)||(!showGuide&&(onBrowseButton||onSubmitButton||onScrollbar))?"pointer":"default");
 }
@@ -682,7 +700,7 @@ function mousePressed(){
     return;
   }
 
-  if(homeContentHeight>height&&mouseX>=width-12&&mouseX<=width){
+  if(homeContentHeight>height&&mouseX>=width-18&&mouseX<=width){
     const trackHeight=height-16;
     const thumbHeight=Math.max(32,trackHeight*(height/homeContentHeight));
     const thumbY=8+(homeScroll/Math.max(1,homeContentHeight-height))*(trackHeight-thumbHeight);
@@ -723,6 +741,38 @@ function mouseDragged(){
 
 function mouseReleased(){
   draggingScrollbar=false;
+}
+
+function touchStarted(){
+  touchStartY=touches[0]?.y??mouseY;
+  touchLastY=touchStartY;
+  touchDidMove=false;
+  return false;
+}
+
+function touchMoved(){
+  if(!touches.length)return false;
+  const y=touches[0].y;
+  if(Math.abs(y-touchStartY)>5)touchDidMove=true;
+  if(touchDidMove){
+    const delta=touchLastY-y;
+    if(showGuide){
+      const panelY=width<600?72:76;
+      const panelX=width<600?10:20;
+      const padding=width<600?20:28;
+      const panelHeight=height-panelY-panelX;
+      guideScroll=constrain(guideScroll+delta,0,Math.max(0,guideContentHeight-(panelHeight-padding*2)));
+    }else{
+      homeScroll=constrain(homeScroll+delta,0,Math.max(0,homeContentHeight-height));
+    }
+  }
+  touchLastY=y;
+  return false;
+}
+
+function touchEnded(){
+  if(!touchDidMove)mousePressed();
+  return false;
 }
 
 function mouseWheel(event){
