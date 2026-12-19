@@ -214,6 +214,13 @@ const exampleLines=[
 '} //new random color!'
 ];
 
+const footerLinks=[
+{label:"Hack Club",url:"https://hackclub.com"},
+{label:"Terms & Privacy Policy",url:"https://hackclub.com/privacy-and-terms"},
+{label:"Fulfillment Bounty",url:"https://forms.hackclub.com/bounty"},
+{label:"Security",url:"https://security.hackclub.com"}
+];
+
 function setup(){
 const canvas=createCanvas(windowWidth,windowHeight);
 canvas.elt.style.position="fixed";
@@ -360,7 +367,47 @@ h:ph
 }
 
 home.footerY=home.exampleY+home.exampleH+70;
-homeContentHeight=home.footerY+95;
+homeContentHeight=home.footerY+105;
+}
+
+function getFooterLinkBoxes(){
+const mobile=width<600;
+const footerBoxY=home.footerY+28;
+const fontSize=mobile?14:18;
+textFont("Inconsolata");
+textStyle(NORMAL);
+textSize(fontSize);
+
+const sep=" | ";
+const sepW=textWidth(sep);
+const fullW=footerLinks.reduce((sum,item)=>sum+textWidth(item.label),0)+sepW*(footerLinks.length-1);
+
+const boxes=[];
+if(fullW<=width-24){
+let x=width/2-fullW/2;
+const y=footerBoxY+38;
+for(let i=0;i<footerLinks.length;i++){
+const w=textWidth(footerLinks[i].label);
+boxes.push({label:footerLinks[i].label,url:footerLinks[i].url,x,y,w,h:fontSize+12,size:fontSize});
+x+=w+sepW;
+}
+}else{
+const line1=footerLinks.slice(0,2);
+const line2=footerLinks.slice(2);
+const rows=[line1,line2];
+const rowYs=[footerBoxY+28,footerBoxY+56];
+for(let r=0;r<rows.length;r++){
+const row=rows[r];
+const rowW=row.reduce((sum,item)=>sum+textWidth(item.label),0)+sepW*(row.length-1);
+let x=width/2-rowW/2;
+for(let i=0;i<row.length;i++){
+const w=textWidth(row[i].label);
+boxes.push({label:row[i].label,url:row[i].url,x,y:rowYs[r],w,h:fontSize+10,size:fontSize});
+x+=w+sepW;
+}
+}
+}
+return boxes;
 }
 
 function drawHome(){
@@ -440,7 +487,7 @@ noStroke();
 textFont("Mansalva");
 textSize(mobile?18:22);
 textAlign(CENTER,CENTER);
-text("YSWS Draft by @ninew • sponsored!!",width/6,home.footerY,2*width/3);
+text("YSWS Draft by @ninew • sponsored by @Rudy !!!!",width/6,home.footerY,2*width/3);
 
 const footerBoxY=home.footerY+28;
 const footerBoxH=Math.max(homeContentHeight-footerBoxY,height);
@@ -455,12 +502,21 @@ strokeWeight(2);
 line(0,footerBoxY,width,footerBoxY);
 
 noStroke();
-fill(255);
 textFont("Inconsolata");
 textStyle(NORMAL);
-textSize(mobile?15:19);
-textAlign(CENTER,CENTER);
-text("TOS | Privacy Policy | Fulfillment Bounty",width/2,footerBoxY+35);
+textAlign(LEFT,CENTER);
+const boxes=getFooterLinkBoxes();
+const sep=" | ";
+const sepW=textWidth(sep);
+for(let i=0;i<boxes.length;i++){
+const b=boxes[i];
+fill(255);
+textSize(b.size);
+text(b.label,b.x,b.y);
+if(i<boxes.length-1&&boxes[i+1].y===b.y){
+text(sep,b.x+b.w,b.y);
+}
+}
 
 pop();
 }
@@ -813,36 +869,21 @@ const py=mouseY+homeScroll;
 return mouseX>=width/2-50&&mouseX<=width/2+50&&py>=home.submitY-18&&py<=home.submitY+18;
 }
 
-function getFooterMetrics(){
-const mobile=width<600;
-textFont("Inconsolata");
-textStyle(NORMAL);
-textSize(mobile?15:19);
-const fullStr="TOS | Privacy Policy | Fulfillment Bounty";
-const textW=textWidth(fullStr);
-const startX=width/2-textW/2;
-const tosW=textWidth("TOS");
-const privacyStart=startX+textWidth("TOS | ");
-const privacyEnd=startX+textWidth("TOS | Privacy Policy");
-const bountyStart=startX+textWidth("TOS | Privacy Policy | ");
-const bountyEnd=startX+textW;
-return{startX,textW,tosW,privacyStart,privacyEnd,bountyStart,bountyEnd};
+function overFooterLink(){
+const py=mouseY+homeScroll;
+const boxes=getFooterLinkBoxes();
+for(const b of boxes){
+if(mouseX>=b.x&&mouseX<=b.x+b.w&&py>=b.y-b.h/2&&py<=b.y+b.h/2){
+return b;
+}
+}
+return null;
 }
 
 function checkFooterClicks(){
-const py=mouseY+homeScroll;
-const footerBoxY=home.footerY+28;
-
-if(py>=footerBoxY){
-const m=getFooterMetrics();
-
-if(mouseX>=m.startX&&mouseX<=m.startX+m.tosW){
-window.open("https://hackclub.com/privacy-and-terms","_blank","noopener,noreferrer");
-}else if(mouseX>=m.privacyStart&&mouseX<=m.privacyEnd){
-window.open("https://hackclub.com/privacy-and-terms","_blank","noopener,noreferrer");
-}else if(mouseX>=m.bountyStart&&mouseX<=m.bountyEnd){
-window.open("https://forms.hackclub.com/bounty","_blank","noopener,noreferrer");
-}
+const hit=overFooterLink();
+if(hit){
+window.open(hit.url,"_blank","noopener,noreferrer");
 }
 }
 
@@ -856,12 +897,7 @@ drawHome();
 }
 
 const onBackButton=mouseX>=width-96&&mouseX<=width-14&&mouseY>=14&&mouseY<=50;
-const footerLinkHover=!showGuide&&(()=>{
-const py=mouseY+homeScroll;
-const footerBoxY=home.footerY+28;
-const m=getFooterMetrics();
-return py>=footerBoxY&&py<=footerBoxY+70&&mouseX>=m.startX&&mouseX<=m.startX+m.textW;
-})();
+const footerLinkHover=!showGuide&&Boolean(overFooterLink());
 
 cursor((showGuide&&onBackButton)||(!showGuide&&(overBrowse()||overSubmit()||footerLinkHover))?"pointer":"default");
 }
