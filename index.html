@@ -328,8 +328,7 @@ y+=50;
 home.descY=y+30;
 y+=90;
 home.browseY=y+18;
-home.submitY=home.browseY+48;
-y=home.submitY+18+70;
+y=home.browseY+18+70;
 home.beltY=y+45;
 const prizeBeltHeight=mobile?112:120;
 home.prizeBeltY=home.beltY+45+35+prizeBeltHeight/2;
@@ -444,7 +443,6 @@ text("p5.js is a JavaScript library for creative coding!\nMake a fun, interactiv
 
 textFont("Inconsolata");
 drawButton("browse some functions",width/2,home.browseY,220,36);
-drawButton("submit!!",width/2,home.submitY,100,36);
 
 drawConveyorBelt(home.beltY);
 drawPrizeConveyorBelt(home.prizeBeltY);
@@ -764,7 +762,7 @@ const speed=hovered?0.25:1.1;
 rectMode(CORNER);
 stroke(0);
 strokeWeight(3);
-fill("#cccccc");
+fill("#F4FAFF");
 rect(panelX,panelY,panelW,panelH);
 
 drawingContext.save();
@@ -777,7 +775,7 @@ const checkerSize=24;
 
 for(let tile=0;tile<Math.ceil(panelW/checkerSize);tile++){
 for(let row=0;row<Math.ceil(panelH/checkerSize);row++){
-fill((tile+row)%2===0?"#cccccc":"#bbbbbb");
+fill((tile+row)%2===0?"#F4FAFF":"#E3F2FD");
 noStroke();
 rect(panelX+tile*checkerSize,panelY+row*checkerSize,checkerSize,checkerSize);
 }
@@ -799,7 +797,7 @@ text(label,itemX,centerY);
 }
 
 drawingContext.restore();
-drawStripedBorder(panelX,panelY,panelW,panelH,10,"#2196F3",0);
+drawStripedBorder(panelX,panelY,panelW,panelH,10,"#90CAF9",0);
 rectMode(CORNER);
 noFill();
 stroke(0);
@@ -926,11 +924,6 @@ const py=mouseY+homeScroll;
 return mouseX>=width/2-110&&mouseX<=width/2+110&&py>=home.browseY-18&&py<=home.browseY+18;
 }
 
-function overSubmit(){
-const py=mouseY+homeScroll;
-return mouseX>=width/2-50&&mouseX<=width/2+50&&py>=home.submitY-18&&py<=home.submitY+18;
-}
-
 function overFooterLink(){
 const py=mouseY+homeScroll;
 const boxes=getFooterLinkBoxes();
@@ -961,7 +954,7 @@ drawHome();
 const onBackButton=mouseX>=width-96&&mouseX<=width-14&&mouseY>=14&&mouseY<=50;
 const footerLinkHover=!showGuide&&Boolean(overFooterLink());
 
-cursor((showGuide&&onBackButton)||(!showGuide&&(overBrowse()||overSubmit()||footerLinkHover))?"pointer":"default");
+cursor((showGuide&&onBackButton)||(!showGuide&&(overBrowse()||footerLinkHover))?"pointer":"default");
 }
 
 function mousePressed(){
@@ -983,8 +976,6 @@ return;
 if(overBrowse()){
 showGuide=true;
 guideScroll=0;
-}else if(overSubmit()){
-window.open("https://google.com","_blank","noopener,noreferrer");
 }else{
 checkFooterClicks();
 }
