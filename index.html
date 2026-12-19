@@ -52,6 +52,7 @@ let previewSpeedX=3;
 let previewSpeedY=2;
 let conveyorOffset=0;
 let prizeConveyorOffset=0;
+let noticeConveyorOffset=0;
 let prizeImages=[];
 const prizes=[
 {name:"Google Web Developer License",coins:10},
@@ -332,7 +333,9 @@ y=home.submitY+18+70;
 home.beltY=y+45;
 const prizeBeltHeight=mobile?112:120;
 home.prizeBeltY=home.beltY+45+35+prizeBeltHeight/2;
-y+=90+35+prizeBeltHeight+40;
+const noticeBeltHeight=mobile?56:64;
+home.noticeBeltY=home.prizeBeltY+prizeBeltHeight/2+24+noticeBeltHeight/2;
+y=home.noticeBeltY+noticeBeltHeight/2+60;
 
 home.panelW=Math.min(1100,width-30);
 home.panelX=(width-home.panelW)/2;
@@ -445,6 +448,7 @@ drawButton("submit!!",width/2,home.submitY,100,36);
 
 drawConveyorBelt(home.beltY);
 drawPrizeConveyorBelt(home.prizeBeltY);
+drawNoticeConveyorBelt(home.noticeBeltY);
 
 const logoY=home.beltY;
 const prizeLogoY=home.prizeBeltY;
@@ -487,7 +491,7 @@ noStroke();
 textFont("Mansalva");
 textSize(mobile?18:22);
 textAlign(CENTER,CENTER);
-text("YSWS Draft by @ninew • sponsored by @Rudy !!!!",width/6,home.footerY,2*width/3);
+text("YSWS Draft by @ninew • sponsored by Hack Club",width/6,home.footerY,2*width/3);
 
 const footerBoxY=home.footerY+28;
 const footerBoxH=Math.max(homeContentHeight-footerBoxY,height);
@@ -507,7 +511,6 @@ textStyle(NORMAL);
 textAlign(LEFT,CENTER);
 const boxes=getFooterLinkBoxes();
 const sep=" | ";
-const sepW=textWidth(sep);
 for(let i=0;i<boxes.length;i++){
 const b=boxes[i];
 fill(255);
@@ -738,6 +741,65 @@ pop();
 
 drawingContext.restore();
 drawStripedBorder(panelX,panelY,panelW,panelH,14,"#FF69B4",0);
+rectMode(CORNER);
+noFill();
+stroke(0);
+strokeWeight(3);
+rect(panelX,panelY,panelW,panelH);
+}
+
+function drawNoticeConveyorBelt(centerY){
+const mobile=width<600;
+const panelX=0;
+const panelW=width;
+const panelH=mobile?56:64;
+const panelY=centerY-panelH/2;
+const itemW=mobile?260:320;
+const label="submissions opening soon!";
+
+const pointerY=mouseY+homeScroll;
+const hovered=mouseX>=panelX&&mouseX<=panelX+panelW&&pointerY>=panelY&&pointerY<=panelY+panelH;
+const speed=hovered?0.25:1.1;
+
+rectMode(CORNER);
+stroke(0);
+strokeWeight(3);
+fill("#cccccc");
+rect(panelX,panelY,panelW,panelH);
+
+drawingContext.save();
+drawingContext.beginPath();
+drawingContext.rect(panelX+3,panelY+3,panelW-6,panelH-6);
+drawingContext.clip();
+
+noticeConveyorOffset=(noticeConveyorOffset+speed)%itemW;
+const checkerSize=24;
+
+for(let tile=0;tile<Math.ceil(panelW/checkerSize);tile++){
+for(let row=0;row<Math.ceil(panelH/checkerSize);row++){
+fill((tile+row)%2===0?"#cccccc":"#bbbbbb");
+noStroke();
+rect(panelX+tile*checkerSize,panelY+row*checkerSize,checkerSize,checkerSize);
+}
+}
+
+const firstTile=Math.floor(noticeConveyorOffset/itemW)-1;
+const lastTile=firstTile+Math.ceil(panelW/itemW)+3;
+
+noStroke();
+fill(0);
+textFont("Inconsolata");
+textStyle(BOLD);
+textSize(mobile?15:18);
+textAlign(CENTER,CENTER);
+
+for(let tile=firstTile;tile<lastTile;tile++){
+const itemX=panelX+tile*itemW-noticeConveyorOffset+itemW/2;
+text(label,itemX,centerY);
+}
+
+drawingContext.restore();
+drawStripedBorder(panelX,panelY,panelW,panelH,10,"#2196F3",0);
 rectMode(CORNER);
 noFill();
 stroke(0);
